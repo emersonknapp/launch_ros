@@ -20,6 +20,7 @@ from typing import Optional
 import launch
 from launch import SomeSubstitutionsType
 from launch.action import Action
+from launch.frontend import expose_action, Entity, Parser
 import launch.logging
 
 import lifecycle_msgs.msg
@@ -31,6 +32,7 @@ from .node import Node
 from ..utilities import LifecycleEventManager
 
 
+@expose_action('lifecycle_node')
 class LifecycleNode(Node):
     """Action that executes a ROS lifecycle node."""
 
@@ -87,6 +89,14 @@ class LifecycleNode(Node):
 
     def get_lifecycle_event_manager(self):
         return self.__lifecycle_event_manager
+
+    @classmethod
+    def parse(cls, entity: Entity, parser: Parser):
+        _, kwargs = super().parse(entity, parser)
+        autostart = entity.get_attr('autostart', optional=True, data_type=bool, can_be_str=True)
+        if autostart is not None:
+            kwargs['autostart'] = parser.parse_if_substitutions(autostart)
+        return cls, kwargs
 
     def execute(self, context: launch.LaunchContext) -> Optional[List[Action]]:
         """

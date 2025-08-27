@@ -24,6 +24,7 @@ import launch
 from launch import LaunchContext, SomeSubstitutionsType
 from launch.action import Action
 from launch.actions import EmitEvent, RegisterEventHandler
+from launch.frontend import expose_action, Entity, Parser
 from launch.utilities import normalize_to_list_of_substitutions
 from launch.utilities import perform_substitutions
 
@@ -33,6 +34,7 @@ from launch_ros.events.matchers import matches_node_name
 from lifecycle_msgs.msg import Transition
 
 
+@expose_action('lifecycle_transition')
 class LifecycleTransition(Action):
     """An action that simplifies execution of lifecyle transitions."""
 
@@ -112,6 +114,14 @@ class LifecycleTransition(Action):
                 context.unregister_event_handler(event_handler=event_handler)
             except ValueError:
                 pass
+
+    @classmethod
+    def parse(cls, entity: Entity, parser: Parser):
+        _, kwargs = super().parse(entity, parser)
+        # TODO(emersonknapp) parser for real, how to parse lists. look at node and include
+        kwargs['lifecycle_node_names'] = entity.get_attr('lifecycle_node_name', data_type=list)
+        kwargs['transition_ids'] = entity.get_attr('transition_id', data_type=list)
+        return cls, kwargs
 
     def execute(
         self,
